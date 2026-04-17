@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>City vs Countryside: 100 to 1</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f0c29;
+            --panel: #1a1a2e;
+            --accent: #00d2ff;
+            --neon-gold: #ffcc00;
+            --glass: rgba(255, 255, 255, 0.05);
+            --correct: #00ff88;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: radial-gradient(circle at center, #24243e, #0f0c29);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--panel);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5), border-left: 1px solid var(--glass);
+            border: 1px solid rgba(0, 210, 255, 0.3);
+            text-align: center;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-gold);
+            text-shadow: 0 0 15px rgba(255, 204, 0, 0.5);
+            margin-bottom: 20px;
+            font-size: 2rem;
+        }
+
+        .question-box {
+            background: var(--glass);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            font-size: 1.2rem;
+            border-left: 5px solid var(--accent);
+        }
+
+        /* --- Scoreboard --- */
+        .scoreboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 600px) {
+            .scoreboard { grid-template-columns: 1fr; }
+        }
+
+        .row {
+            height: 50px;
+            background: linear-gradient(90deg, #16213e, #0f3460);
+            border: 2px solid #00d2ff;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            position: relative;
+            overflow: hidden;
+            transition: 0.5s;
+        }
+
+        .row.hidden span {
+            display: none;
+        }
+
+        .row.hidden::after {
+            content: '?';
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Orbitron', sans-serif;
+            color: var(--accent);
+            font-size: 1.5rem;
+            opacity: 0.5;
+        }
+
+        .row.revealed {
+            background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+            border-color: #fff;
+            animation: flip 0.6s ease-in-out;
+        }
+
+        @keyframes flip {
+            0% { transform: rotateX(0); }
+            50% { transform: rotateX(90deg); background: #fff; }
+            100% { transform: rotateX(0); }
+        }
+
+        .row .ans-text { font-weight: bold; text-transform: uppercase; }
+        .row .ans-pts { 
+            background: var(--neon-gold); 
+            color: black; 
+            padding: 2px 8px; 
+            border-radius: 5px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+        }
+
+        /* --- Controls --- */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            flex: 1;
+            padding: 15px;
+            border-radius: 10px;
+            border: none;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 1.1rem;
+            outline: none;
+            border: 1px solid var(--glass);
+        }
+
+        input:focus { border-color: var(--accent); background: rgba(255,255,255,0.15); }
+
+        .btn {
+            padding: 15px 30px;
+            border-radius: 10px;
+            border: none;
+            background: var(--accent);
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .btn:hover { transform: scale(1.05); background: #fff; }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: var(--accent);
+        }
+
+        #message {
+            height: 20px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: var(--correct);
+        }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-overlay" class="overlay">
+        <h1>CITY vs COUNTRYSIDE</h1>
+        <p style="margin-bottom: 30px; opacity: 0.8;">Find the most popular answers!</p>
+        <button class="btn" onclick="startGame()">START GAME</button>
+    </div>
+
+    <div id="end-overlay" class="overlay" style="display:none;">
+        <h1 id="end-title">ROUND FINISHED</h1>
+        <p id="end-score" style="font-size: 1.5rem; margin-bottom: 30px;">Total Score: 0</p>
+        <button class="btn" onclick="nextRound()">NEXT ROUND</button>
+    </div>
+
+    <div class="container">
+        <h1 id="round-num">ROUND 1</h1>
+        <div id="message"></div>
+        
+        <div class="question-box" id="question">
+            What can you see in the city but not in the countryside?
+        </div>
+
+        <div class="scoreboard" id="board">
+            </div>
+
+        <div class="input-group">
+            <input type="text" id="user-input" placeholder="Type your answer here..." autocomplete="off">
+            <button class="btn" onclick="checkAnswer()">GUESS</button>
+        </div>
+
+        <div class="stats">
+            <span>Score: <span id="total-score">0</span></span>
+            <span>Rounds left: <span id="rounds-left">0</span></span>
+        </div>
+    </div>
+
+    <script>
+        const gameDB = [
+            {
+                q: "What can you see in the city but not in the countryside?",
+                a: [
+                    { t: "Skyscrapers", p: 35 },
+                    { t: "Traffic jams", p: 25 },
+                    { t: "Subway", p: 15 },
+                    { t: "Malls", p: 12 },
+                    { t: "Crowds", p: 8 },
+                    { t: "Billboards", p: 5 }
+                ]
+            },
+            {
+                q: "What can you find on a farm in the countryside?",
+                a: [
+                    { t: "Tractor", p: 30 },
+                    { t: "Animals", p: 25 },
+                    { t: "Barn", p: 15 },
+                    { t: "Fresh milk", p: 12 },
+                    { t: "Fields", p: 10 },
+                    { t: "Farmers", p: 8 }
+                ]
+            },
+            {
+                q: "What are the benefits of living in a village?",
+                a: [
+                    { t: "Fresh air", p: 40 },
+                    { t: "Silence", p: 20 },
+                    { t: "Nature", p: 15 },
+                    { t: "Safe", p: 10 },
+                    { t: "Friendly neighbors", p: 9 },
+                    { t: "Clean water", p: 6 }
+                ]
+            },
+            {
+                q: "Why do people move to big cities?",
+                a: [
+                    { t: "Jobs", p: 38 },
+                    { t: "Education", p: 22 },
+                    { t: "Entertainment", p: 18 },
+                    { t: "Medicine", p: 12 },
+                    { t: "Transport", p: 6 },
+                    { t: "Shopping", p: 4 }
+                ]
+            },
+            {
+                q: "What sounds do you hear in the countryside?",
+                a: [
+                    { t: "Birds singing", p: 35 },
+                    { t: "Wind", p: 20 },
+                    { t: "Cows", p: 15 },
+                    { t: "Rooster", p: 12 },
+                    { t: "Tractor", p: 10 },
+                    { t: "River", p: 8 }
+                ]
+            }
+        ];
+
+        let rounds = [];
+        let currentRoundIndex = 0;
+        let totalScore = 0;
+        let revealedCount = 0;
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startGame() {
+            document.getElementById('start-overlay').style.display = 'none';
+            rounds = shuffle([...gameDB]);
+            currentRoundIndex = 0;
+            totalScore = 0;
+            loadRound();
+        }
+
+        function loadRound() {
+            document.getElementById('end-overlay').style.display = 'none';
+            const round = rounds[currentRoundIndex];
+            document.getElementById('round-num').innerText = `ROUND ${currentRoundIndex + 1}`;
+            document.getElementById('question').innerText = round.q;
+            document.getElementById('rounds-left').innerText = rounds.length - currentRoundIndex - 1;
+            document.getElementById('total-score').innerText = totalScore;
+            
+            revealedCount = 0;
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+
+            round.a.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'row hidden';
+                div.id = `row-${index}`;
+                div.innerHTML = `<span class="ans-text">${item.t}</span><span class="ans-pts">${item.p}</span>`;
+                board.appendChild(div);
+            });
+        }
+
+        function checkAnswer() {
+            const input = document.getElementById('user-input');
+            const val = input.value.trim().toLowerCase();
+            if (!val) return;
+
+            const round = rounds[currentRoundIndex];
+            let found = false;
+
+            round.a.forEach((item, index) => {
+                const row = document.getElementById(`row-${index}`);
+                // Simple fuzzy match: check if input is in answer or vice versa, or small typo
+                if (row.classList.contains('hidden')) {
+                    if (isMatch(val, item.t.toLowerCase())) {
+                        row.classList.remove('hidden');
+                        row.classList.add('revealed');
+                        totalScore += item.p;
+                        document.getElementById('total-score').innerText = totalScore;
+                        revealedCount++;
+                        found = true;
+                        showMessage("EXCELLENT!", "var(--correct)");
+                    }
+                }
+            });
+
+            if (!found) {
+                showMessage("TRY AGAIN!", "var(--danger)");
+            }
+
+            input.value = '';
+            input.focus();
+
+            if (revealedCount === 6) {
+                setTimeout(showEndRound, 1000);
+            }
+        }
+
+        // Basic fuzzy matching
+        function isMatch(input, target) {
+            if (input === target) return true;
+            if (target.includes(input) && input.length > 3) return true;
+            // Levenshtein-lite: allow 1 char difference for words > 4 chars
+            if (Math.abs(input.length - target.length) <= 1) {
+                let diff = 0;
+                for (let i = 0; i < Math.min(input.length, target.length); i++) {
+                    if (input[i] !== target[i]) diff++;
+                }
+                if (diff <= 1) return true;
+            }
+            return false;
+        }
+
+        function showMessage(txt, color) {
+            const m = document.getElementById('message');
+            m.innerText = txt;
+            m.style.color = color || 'var(--correct)';
+            setTimeout(() => m.innerText = '', 2000);
+        }
+
+        function showEndRound() {
+            const overlay = document.getElementById('end-overlay');
+            const title = document.getElementById('end-title');
+            overlay.style.display = 'flex';
+            document.getElementById('end-score').innerText = `Total Score: ${totalScore}`;
+            
+            if (currentRoundIndex === rounds.length - 1) {
+                title.innerText = "GAME COMPLETED!";
+                document.querySelector('#end-overlay .btn').innerText = "PLAY AGAIN";
+                document.querySelector('#end-overlay .btn').onclick = () => location.reload();
+            }
+        }
+
+        function nextRound() {
+            currentRoundIndex++;
+            loadRound();
+        }
+
+        // Enter key support
+        document.getElementById('user-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') checkAnswer();
+        });
+    </script>
+</body>
+</html>
